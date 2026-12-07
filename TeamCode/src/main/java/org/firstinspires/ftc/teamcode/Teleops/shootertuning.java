@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Mechanisms.PIDFController;
 
@@ -21,9 +22,11 @@ public class shootertuning extends OpMode {
     public ArrayList<Double> speeds = new ArrayList<Double>();
     int counter =0;
     double speedSum =0;
+    public static double turretPos=0.5;
     public static double kp=0.08 ,ki,kd=0.00001,kf=0.00034,targetSpeed;
     public static int window=10;
     public DcMotorEx launcher;
+    public Servo servo1, servo2;
     public static double DASH_TEST = 1.0;
     public DcMotor transfer;
     public Timer timer = new Timer();
@@ -31,6 +34,7 @@ public class shootertuning extends OpMode {
     public DcMotor intake;
     public PIDController speedController = new PIDController(kp,ki,kd);
     FtcDashboard dashboard;
+    public boolean julianA = false;
 
     public boolean running = false;
 
@@ -42,12 +46,16 @@ public class shootertuning extends OpMode {
                 telemetry,
                 dashboard.getTelemetry()
         );
-
+        servo1 = hardwareMap.get(Servo.class,"Servo1");
+        servo2 = hardwareMap.get(Servo.class,"Servo2");
+        servo1.setPosition(0.5);
+        servo2.setPosition(0.5);
         launcher = hardwareMap.get(DcMotorEx.class, "shoot");
-        launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        //launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class,"int");
-        intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        //intake.setDirection(DcMotorSimple.Direction.REVERSE);
         transfer=hardwareMap.get(DcMotor.class,"trans");
+        transfer.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     @Override
@@ -63,45 +71,37 @@ public class shootertuning extends OpMode {
 
     @Override
     public void loop() {
+        servo1.setPosition(turretPos);
+        servo2.setPosition(turretPos);
         speedController.setPID(kp, ki, kd);
         double currentSpeed = launcher.getVelocity();
-        speedSum += currentSpeed;
+        //speedSum += currentSpeed;
         telemetry.addData("currentSpeed",currentSpeed);
-        speeds.add(currentSpeed);
-        while (speeds.size() > window){
-            speedSum -= speeds.remove(0);
-        }
-        currentSpeed = speedSum/speeds.size();
-        //color.printColor(telemetry);
-        //ColorSen.DetectedColor detectedColor = color.getColor();
-        //launcher.setSwitcher(servoPosition);
-        //launcher.setHood(hoodPos);
-//        if(detectedColor== ColorSen.DetectedColor.BLUE||detectedColor== ColorSen.DetectedColor.RED){
-//            launcher.changeMode(true);
-//        }else{
-//            launcher.changeMode(false);
+//        speeds.add(currentSpeed);
+//        while (speeds.size() > window){
+//            speedSum -= speeds.remove(0);
 //        }
-//        telemetry.addData("openPos", Constants.openPos);
-//        telemetry.update();
-//        //
+       // currentSpeed = speedSum/speeds.size();
 //        // Constants.openPos = servoPosition;
 
 
-//        if (gamepad1.a && !julianA) {
-//            julianA = true;
-//            if (!running) {
-//                setLaunchSpeed(currentSpeed-pastSpeed,targetSpeed);
-//                running = true;
-//            } else {
-//                launcher.setPower(0);
-//                running = false;
-//            }
-//        }
-//        if (!gamepad1.a) {
-//            julianA = false;
-//        }
+        if (gamepad1.a && !julianA) {
+            julianA = true;
+            if (!running) {
+                //setLaunchSpeed(currentSpeed-pastSpeed,targetSpeed);
+                launcher.setPower(1);
+                running = true;
+            } else {
+                launcher.setPower(0);
+                running = false;
+            }
+        }
+        if (!gamepad1.a) {
+            julianA = false;
+        }
 
-        setLaunchSpeed(currentSpeed,targetSpeed);
+        //setLaunchSpeed(currentSpeed,targetSpeed);
+        //launcher.setPower(-1);
         if(gamepad1.left_trigger>0.5){
             intake.setPower(1);
         }else{
@@ -119,10 +119,9 @@ public class shootertuning extends OpMode {
         telemetry.addData("listSize",speeds.size());
         telemetry.addData("shooter speed",currentSpeed);
         telemetry.addData("targetSpeed",targetSpeed);
-//        telemetry.addData("power",speedController.get());
         telemetry.update();
         //servo.setPosition(servoPosition);
-        pastPosition=launcher.getCurrentPosition();
+        //pastPosition=launcher.getCurrentPosition();
     }
 
     /*
@@ -130,6 +129,7 @@ public class shootertuning extends OpMode {
      */
     @Override
     public void stop() {
+
     }
     public void setLaunchSpeed(double currentSpeed,double targetSpeed){
         double error = currentSpeed - targetSpeed;

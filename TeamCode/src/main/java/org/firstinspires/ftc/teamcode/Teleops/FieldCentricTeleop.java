@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -28,6 +29,8 @@ public class FieldCentricTeleop extends OpMode {
     DcMotor backLeftMotor;
     DcMotor frontRightMotor;
     DcMotor backRightMotor;
+    Servo servo1;
+    Servo servo2;
     Follower follower;
     IMU imu;
     double minPos=36;
@@ -41,6 +44,7 @@ public class FieldCentricTeleop extends OpMode {
 //    public boolean julianB = false;
     @Override
     public void init() {
+        setTurretPos(0);
         follower = Constants.createFollower(hardwareMap);
         follower.setStartingPose(new Pose(36,12,0));
         frontLeftMotor = hardwareMap.dcMotor.get("fl");
@@ -50,7 +54,6 @@ public class FieldCentricTeleop extends OpMode {
         imu  = hardwareMap.get(IMU.class, "imu");
         frontRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-
         // initializing IMU, can probably replace all of the IMU code with currentPosition.getHeading() but i wouldn't know how to reset heading for that so for teleop this is prolly better until I figure that out;
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
@@ -136,5 +139,8 @@ public class FieldCentricTeleop extends OpMode {
     @Override
     public void stop() {
     }
-
+    public void setTurretPos(double pos){
+        servo2.setPosition(pos);
+        servo1.setPosition(pos);
+    }
 }
