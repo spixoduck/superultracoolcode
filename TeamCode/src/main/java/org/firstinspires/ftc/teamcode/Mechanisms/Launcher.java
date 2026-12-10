@@ -15,7 +15,7 @@ public class Launcher {
     private Servo switcher;
     private PIDController speedController;
     private DcMotor turret;
-    private final double kp=0.008 ,kd=0.00001,kf=0.00039;
+    private final double kp=0.004 ,kd=0,kf=0.00036;
     private boolean nectarSkibidi;
     //may have to switch direction of motor.
     public void init(HardwareMap hwMap){
@@ -24,7 +24,7 @@ public class Launcher {
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
     }
     public void setSpeed(double target){
-        double error = launcher.getVelocity() - target;
+        double error = -launcher.getVelocity() - target;
         double val = speedController.calculate(error) + (kf*target);
         launcher.setPower(val);
     }

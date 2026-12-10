@@ -34,7 +34,7 @@ public class preloadAuto extends OpMode {
     @Override
     public void init() {
         intake = hardwareMap.get(DcMotor.class,"int");
-        intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        //intake.setDirection(DcMotorSimple.Direction.REVERSE);
         transfer=hardwareMap.get(DcMotor.class,"trans");
         path1 = new Path(new BezierLine(new Pose(0,0), new Pose(0,-3)));
         path1.setConstantHeadingInterpolation(Math.toRadians(90));

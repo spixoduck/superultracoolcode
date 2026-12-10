@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Teleops;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.arcrobotics.ftclib.controller.PIDController;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
@@ -9,6 +10,7 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -22,21 +24,21 @@ import org.firstinspires.ftc.teamcode.drive.Constants;
 @TeleOp(name="Auto Aim testing fieldcentric")
 @Config
 public class FieldCentricTeleop extends OpMode {
-    public static double kp=1.5, ki, kd=.1,kf, targetAngle;
+    public static double kp=.004, ki, kd=.00036,kf, targetAngle,turretPos=0.5;
     FtcDashboard dashboard = FtcDashboard.getInstance();
-    Telemetry telemetry = dashboard.getTelemetry();
+    //Telemetry telemetry = dashboard.getTelemetry();
     DcMotor frontLeftMotor;
     DcMotor backLeftMotor;
     DcMotor frontRightMotor;
-    DcMotor backRightMotor;
+    DcMotor backRightMotor, launcher, intake,transfer;
     Servo servo1;
     Servo servo2;
     Follower follower;
+    boolean julianA = false;
     IMU imu;
     double minPos=36;
     double maxPos=36;
-    boolean autoAim = false;
-    PIDController rotationController = new PIDController(kp,ki,kd);
+    boolean autoAim = false, running=false;
 //    public boolean running = false;
 //    public Launcher launcher = new Launcher();
 //    public Transfer transfer = new Transfer();
@@ -44,9 +46,21 @@ public class FieldCentricTeleop extends OpMode {
 //    public boolean julianB = false;
     @Override
     public void init() {
-        setTurretPos(0);
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                dashboard.getTelemetry()
+        );
+        launcher = hardwareMap.get(DcMotorEx.class, "shoot");
+        //launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        intake = hardwareMap.get(DcMotor.class,"int");
+        //intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        transfer=hardwareMap.get(DcMotor.class,"trans");
+        //transfer.setDirection(DcMotorSimple.Direction.REVERSE);
+        servo1 = hardwareMap.get(Servo.class,"Servo1");
+        servo2 = hardwareMap.get(Servo.class,"Servo2");
+
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(new Pose(36,12,0));
+        follower.setStartingPose(new Pose(36,12,90));
         frontLeftMotor = hardwareMap.dcMotor.get("fl");
         backLeftMotor = hardwareMap.dcMotor.get("bl");
         frontRightMotor = hardwareMap.dcMotor.get("fr");
@@ -56,8 +70,8 @@ public class FieldCentricTeleop extends OpMode {
         backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         // initializing IMU, can probably replace all of the IMU code with currentPosition.getHeading() but i wouldn't know how to reset heading for that so for teleop this is prolly better until I figure that out;
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                RevHubOrientationOnRobot.UsbFacingDirection.DOWN));
+                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD));
         imu.initialize(parameters);
 
 //        launcher.init(hardwareMap);
@@ -85,22 +99,49 @@ public class FieldCentricTeleop extends OpMode {
      */
     @Override
     public void loop() {
+        //setTurretPos(turretPos);
         Pose currentPose = follower.getPose();
-        rotationController.setPID(kp,ki,kd); // setting the pid coefficients so they actually change when you change them in dashboard
         follower.update(); //updates the follower.  you: "no way say ong rn"
         double y = -gamepad1.left_stick_y;
         double x = gamepad1.left_stick_x;
         // resets the imu so you can manually set frame of reference or forwards backwards and such
         //now that I think about it putting this in our auto code would eliminate the need to reset the robot all the time
+        if (gamepad1.a && !julianA) {
+            julianA = true;
+            if (!running) {
+                //setLaunchSpeed(currentSpeed-pastSpeed,targetSpeed);
+                launcher.setPower(1);
+                running = true;
+            } else {
+                launcher.setPower(0);
+                running = false;
+            }
+        }
+        if (!gamepad1.a) {
+            julianA = false;
+        }
         if (gamepad1.options) {
             imu.resetYaw();
+        }
+        if(gamepad1.left_trigger>0.5){
+            intake.setPower(1);
+        }else{
+            intake.setPower(0);
+        }
+        if(gamepad1.right_trigger>0.5){
+            transfer.setPower(1);
+        }else{
+            transfer.setPower(0);
         }
         double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
         //this is just the difference between our current heading and the heading we want (towards the goal) it's just a changeable variable for now for tuning purposes
         targetAngle = Math.atan2(36-currentPose.getY(),36-currentPose.getX());
+//        if(targetAngle/(2*Math.PI)<.6&&targetAngle/(2*Math.PI)>0.4){
+//            setTurretPos(targetAngle/(2*Math.PI));
+//        }
         double error = polarDistance(botHeading,targetAngle); //after testing replace targetAngle with Math.atan2(36-currentPosition.getY(),36-currentPosition.getX())
         //this is what the rotation component of the robot will be, it checks if autoAim is true or false and either makes it change due to player input or the PIDController
-        double rx = autoAim ? rotationController.calculate(error)+kf : gamepad1.right_stick_x; // this is a trick I learned from leetcode lmao
+        double rx = /*autoAim ? rotationController.calculate(error)+kf :*/ gamepad1.right_stick_x; // this is a trick I learned from leetcode lmao
         //another way to write this is
         //if(autoAim)
         //    rx=val;
@@ -127,7 +168,6 @@ public class FieldCentricTeleop extends OpMode {
         telemetry.addData("currentHeading",currentPose.getHeading());
         telemetry.addData("targetheading", targetAngle);
         telemetry.addData("currentPos",currentPose.getX()+ ", "+currentPose.getY() + ", "+ currentPose.getHeading());
-        telemetry.addData("range",maxPos-minPos);
         telemetry.update();
     }
     public double polarDistance(double angle1, double angle2){

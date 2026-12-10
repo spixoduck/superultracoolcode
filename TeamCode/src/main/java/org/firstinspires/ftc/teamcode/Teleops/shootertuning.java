@@ -22,8 +22,8 @@ public class shootertuning extends OpMode {
     public ArrayList<Double> speeds = new ArrayList<Double>();
     int counter =0;
     double speedSum =0;
-    public static double turretPos=0.5;
-    public static double kp=0.08 ,ki,kd=0.00001,kf=0.00034,targetSpeed;
+    public static double turretPos=0.53;
+    public static double kp=0.004 ,ki,kd=0,kf=0.00036,targetSpeed=2000;
     public static int window=10;
     public DcMotorEx launcher;
     public Servo servo1, servo2;
@@ -48,10 +48,10 @@ public class shootertuning extends OpMode {
         );
         servo1 = hardwareMap.get(Servo.class,"Servo1");
         servo2 = hardwareMap.get(Servo.class,"Servo2");
-        servo1.setPosition(0.5);
-        servo2.setPosition(0.5);
+//        servo1.setPosition(0.5);
+//        servo2.setPosition(0.5);
         launcher = hardwareMap.get(DcMotorEx.class, "shoot");
-        //launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class,"int");
         //intake.setDirection(DcMotorSimple.Direction.REVERSE);
         transfer=hardwareMap.get(DcMotor.class,"trans");
@@ -71,10 +71,11 @@ public class shootertuning extends OpMode {
 
     @Override
     public void loop() {
+        //launcher.setPower(1);
         servo1.setPosition(turretPos);
         servo2.setPosition(turretPos);
         speedController.setPID(kp, ki, kd);
-        double currentSpeed = launcher.getVelocity();
+        double currentSpeed = -launcher.getVelocity();
         //speedSum += currentSpeed;
         telemetry.addData("currentSpeed",currentSpeed);
 //        speeds.add(currentSpeed);
@@ -88,8 +89,8 @@ public class shootertuning extends OpMode {
         if (gamepad1.a && !julianA) {
             julianA = true;
             if (!running) {
-                //setLaunchSpeed(currentSpeed-pastSpeed,targetSpeed);
-                launcher.setPower(1);
+                //setLaunchSpeed(currentSpeed,targetSpeed);
+                //launcher.setPower(1);
                 running = true;
             } else {
                 launcher.setPower(0);
@@ -99,7 +100,9 @@ public class shootertuning extends OpMode {
         if (!gamepad1.a) {
             julianA = false;
         }
-
+        if(running){
+            setLaunchSpeed(currentSpeed,targetSpeed);
+        }
         //setLaunchSpeed(currentSpeed,targetSpeed);
         //launcher.setPower(-1);
         if(gamepad1.left_trigger>0.5){

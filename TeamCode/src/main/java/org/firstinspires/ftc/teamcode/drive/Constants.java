@@ -38,7 +38,7 @@ public class Constants {
             .forwardEncoder_HardwareMapName("br")
             .strafeEncoder_HardwareMapName("bl")
             .strafeEncoderDirection(Encoder.FORWARD)
-            .forwardEncoderDirection(Encoder.FORWARD)
+            .forwardEncoderDirection(Encoder.REVERSE)
             .forwardPodY(-5.7086)
             .strafePodX(0)
             .forwardTicksToInches((Math.PI*48)/(25.4*2000))
@@ -46,8 +46,8 @@ public class Constants {
             .IMU_HardwareMapName("imu")
             .IMU_Orientation(
                     new RevHubOrientationOnRobot(
-                            RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                            RevHubOrientationOnRobot.UsbFacingDirection.DOWN
+                            RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                            RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
                     )
             );
 
