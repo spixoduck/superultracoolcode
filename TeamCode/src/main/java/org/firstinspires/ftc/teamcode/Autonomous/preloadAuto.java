@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Autonomous;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
@@ -12,6 +14,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Mechanisms.Launcher;
 import org.firstinspires.ftc.teamcode.drive.Constants;
@@ -22,9 +25,10 @@ public class preloadAuto extends OpMode {
     public static Follower follower;
     Timer pathTimer =new Timer();
     public int pathState=0;
-    static TelemetryManager telemetryM;
+    FtcDashboard dashboard = FtcDashboard.getInstance();
     public DcMotor transfer;
     public DcMotor intake;
+    public Servo servo1,servo2;
     private Path path1,path2,path3,path4;
     private Path backwards;
     Launcher launcher = new Launcher();
@@ -33,23 +37,30 @@ public class preloadAuto extends OpMode {
 
     @Override
     public void init() {
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                dashboard.getTelemetry()
+        );
+        servo1 = hardwareMap.get(Servo.class,"Servo1");
+        servo2 = hardwareMap.get(Servo.class,"Servo2");
         intake = hardwareMap.get(DcMotor.class,"int");
         //intake.setDirection(DcMotorSimple.Direction.REVERSE);
         transfer=hardwareMap.get(DcMotor.class,"trans");
-        path1 = new Path(new BezierLine(new Pose(0,0), new Pose(0,-3)));
-        path1.setConstantHeadingInterpolation(Math.toRadians(90));
-        path2 = new Path(new BezierLine(new Pose(0,-3), new Pose(24,-3)));
-        path2.setConstantHeadingInterpolation(Math.toRadians(90));
-        path3 = new Path(new BezierLine(new Pose(24,-3), new Pose(24,-90)));
-        path3.setConstantHeadingInterpolation(Math.toRadians(90));
-        path4 = new Path(new BezierLine(new Pose(24,-90), new Pose(40,-90)));
-        path4.setConstantHeadingInterpolation(Math.toRadians(90));
+        transfer.setDirection(DcMotorSimple.Direction.REVERSE);
+        path1 = new Path(new BezierLine(new Pose(0,0), new Pose(0,3)));
+        path1.setConstantHeadingInterpolation(Math.toRadians(270));
+        path2 = new Path(new BezierLine(new Pose(0,3), new Pose(-24,3)));
+        path2.setConstantHeadingInterpolation(Math.toRadians(270));
+        path3 = new Path(new BezierLine(new Pose(-24,3), new Pose(-24,90)));
+        path3.setConstantHeadingInterpolation(Math.toRadians(270));
+        path4 = new Path(new BezierLine(new Pose(-24,90), new Pose(-40,90)));
+        path4.setConstantHeadingInterpolation(Math.toRadians(270));
         launcher.init(hardwareMap);
         follower = Constants.createFollower(hardwareMap);
         PanelsConfigurables.INSTANCE.refreshClass(this);
-        follower.setStartingPose(new Pose(0,0,Math.toRadians(90)));
+        follower.setStartingPose(new Pose(0,0,Math.toRadians(270)));
 
-        telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
+        //telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
     }
 
 
@@ -75,11 +86,14 @@ public class preloadAuto extends OpMode {
         followPath();
 
         if(launching){
-            launcher.setSpeed(2000);
+            launcher.setSpeed(2050);
         }else{
             launcher.setPower(0);
         }
-        telemetryM.update(telemetry);
+        telemetry.addData("x: ",follower.getPose().getX());
+        telemetry.addData("y: ",follower.getPose().getY());
+        telemetry.addData("heading: ",follower.getPose().getHeading());
+        telemetry.update();
     }
     public void followPath(){
         switch (pathState){
@@ -97,7 +111,7 @@ public class preloadAuto extends OpMode {
                 }
                 break;
             case 2:
-                if(!follower.isBusy()&&pathTimer.getElapsedTimeSeconds()>5.0){
+                if(!follower.isBusy()&&pathTimer.getElapsedTimeSeconds()>3.0){
                     launching=false;
                     intake.setPower(0);
                     transfer.setPower(0);

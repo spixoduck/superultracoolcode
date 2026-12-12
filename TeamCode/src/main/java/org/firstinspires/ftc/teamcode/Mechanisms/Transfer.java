@@ -9,26 +9,29 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 @Configurable
 @Config
 public class Transfer {
-    private DcMotor motor1, motor2;
+    private DcMotor intake, transfer;
 
-    public static double intakeSpeed = 0;
+    public static double intakeSpeed = 0.8;
 
     public void init(HardwareMap hm){
-        motor1 = hm.get(DcMotor.class,"trans1");
-        motor2 = hm.get(DcMotor.class,"trans2");
-        //motor1.setDirection(DcMotorSimple.Direction.REVERSE); use these if necessary
+        transfer = hm.get(DcMotor.class,"trans");
+        intake = hm.get(DcMotor.class,"int");
+        transfer.setDirection(DcMotorSimple.Direction.REVERSE);// use these if necessary
         //motor2.setDirection(DcMotorSimple.Direction.REVERSE);
     }
+    public void intakeIn(){
+        intake.setPower(1);
+    }
     public void in(){
-        motor1.setPower(intakeSpeed);
-        motor2.setPower(intakeSpeed);
+        intake.setPower(intakeSpeed);
+        transfer.setPower(intakeSpeed);
     }
     public void out(){
-        motor1.setPower(-intakeSpeed);
-        motor2.setPower(-intakeSpeed);
+        intake.setPower(-intakeSpeed);
+        transfer.setPower(-intakeSpeed);
     }
     public void stop(){
-        motor1.setPower(0);
-        motor2.setPower(0);
+        intake.setPower(0);
+        transfer.setPower(0);
     }
 }

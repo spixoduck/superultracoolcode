@@ -37,8 +37,8 @@ public class Constants {
             // 2 is br, 3 is bl
             .forwardEncoder_HardwareMapName("br")
             .strafeEncoder_HardwareMapName("bl")
-            .strafeEncoderDirection(Encoder.FORWARD)
-            .forwardEncoderDirection(Encoder.REVERSE)
+            .strafeEncoderDirection(Encoder.REVERSE)
+            .forwardEncoderDirection(Encoder.FORWARD)
             .forwardPodY(-5.7086)
             .strafePodX(0)
             .forwardTicksToInches((Math.PI*48)/(25.4*2000))
