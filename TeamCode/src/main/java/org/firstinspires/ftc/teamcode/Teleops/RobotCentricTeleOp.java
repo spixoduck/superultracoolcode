@@ -121,7 +121,7 @@ public class RobotCentricTeleOp extends OpMode {
         }
         if(running){
             //setLaunchSpeed(shootController,launcher.getVelocity(),2000);
-            launcher.setSpeed(2000);
+            launcher.setSpeed(2050);
         }else{
             launcher.setPower(0);
         }

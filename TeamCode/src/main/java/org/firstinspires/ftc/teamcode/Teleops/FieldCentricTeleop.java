@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.Teleops;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.arcrobotics.ftclib.controller.PIDController;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
@@ -15,22 +16,25 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.teamcode.Mechanisms.Launcher;
 import org.firstinspires.ftc.teamcode.drive.Constants;
 
 @TeleOp(name="Auto Aim testing fieldcentric")
 @Config
 public class FieldCentricTeleop extends OpMode {
-    public static double kp=.004, ki, kd=.00036,kf, targetAngle,turretPos=0.5;
+    public static double kp=1, ki, kd=.00036,kf, targetAngle,turretPos=0.5;
     FtcDashboard dashboard = FtcDashboard.getInstance();
+    Launcher launcher = new Launcher();
     //Telemetry telemetry = dashboard.getTelemetry();
     DcMotor frontLeftMotor;
     DcMotor backLeftMotor;
     DcMotor frontRightMotor;
-    DcMotor backRightMotor, launcher, intake,transfer;
+    DcMotor backRightMotor, intake,transfer;
     Servo servo1;
+    PIDController rotationController = new PIDController(kp,ki,kd);
     Servo servo2;
     Follower follower;
-    boolean julianA = false;
+    boolean julianA = false, julianY=false, skibidi=false;
     IMU imu;
     double minPos=36;
     double maxPos=36;
@@ -48,7 +52,8 @@ public class FieldCentricTeleop extends OpMode {
                 telemetry,
                 dashboard.getTelemetry()
         );
-        launcher = hardwareMap.get(DcMotorEx.class, "shoot");
+        launcher.init(hardwareMap);
+        //launcher = hardwareMap.get(DcMotorEx.class, "shoot");
         //launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class,"int");
         //intake.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -58,7 +63,7 @@ public class FieldCentricTeleop extends OpMode {
         servo2 = hardwareMap.get(Servo.class,"Servo2");
 
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(new Pose(36,12,Math.toRadians(270)));
+        follower.setStartingPose(new Pose(60,12,Math.toRadians(90)));
         frontLeftMotor = hardwareMap.dcMotor.get("fl");
         backLeftMotor = hardwareMap.dcMotor.get("bl");
         frontRightMotor = hardwareMap.dcMotor.get("fr");
@@ -97,6 +102,9 @@ public class FieldCentricTeleop extends OpMode {
      */
     @Override
     public void loop() {
+        servo1.setPosition(0.54);
+        servo2.setPosition(0.54);
+        rotationController.setPID(kp,ki,kd);
         //setTurretPos(turretPos);
         Pose currentPose = follower.getPose();
         follower.update(); //updates the follower.  you: "no way say ong rn"
@@ -108,12 +116,22 @@ public class FieldCentricTeleop extends OpMode {
             julianA = true;
             if (!running) {
                 //setLaunchSpeed(currentSpeed-pastSpeed,targetSpeed);
-                launcher.setPower(1);
+
                 running = true;
             } else {
                 launcher.setPower(0);
                 running = false;
             }
+        }
+        if (gamepad1.y && !julianY) {
+            skibidi=!skibidi;
+            julianY = true;
+        }
+        if(!gamepad1.y){
+            julianY=false;
+        }
+        if(running){
+            launcher.setSpeed(2050);
         }
         if (!gamepad1.a) {
             julianA = false;
@@ -133,16 +151,15 @@ public class FieldCentricTeleop extends OpMode {
         }
         double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
         //this is just the difference between our current heading and the heading we want (towards the goal) it's just a changeable variable for now for tuning purposes
-        double servoTarget = setTurretPos(currentPose.getX(), currentPose.getY(), Math.toDegrees(currentPose.getHeading()), 36, 36);
-        servo1.setPosition(servoTarget);
-        servo2.setPosition(servoTarget);
 //        if(targetAngle/(2*Math.PI)<.6&&targetAngle/(2*Math.PI)>0.4){
 //            setTurretPos(targetAngle/(2*Math.PI));
 //        }
-        //setTurretPos(.53);
+        double sigmaY = skibidi ? 84 : 60;
+        targetAngle = Math.atan2(sigmaY-currentPose.getY(),60-currentPose.getX())+Math.PI/2;
+        //setTurretPos(polarDistance(targetAngle,botHeading);
         double error = polarDistance(botHeading, targetAngle); //after testing replace targetAngle with Math.atan2(36-currentPosition.getY(),36-currentPosition.getX())
         //this is what the rotation component of the robot will be, it checks if autoAim is true or false and either makes it change due to player input or the PIDController
-        double rx = /*autoAim ? rotationController.calculate(error)+kf :*/ gamepad1.right_stick_x; // this is a trick I learned from leetcode lmao
+        double rx = autoAim ? rotationController.calculate(error)+kf : gamepad1.right_stick_x; // this is a trick I learned from leetcode lmao
         //another way to write this is
         //if(autoAim)
         //    rx=val;
@@ -162,7 +179,7 @@ public class FieldCentricTeleop extends OpMode {
         backLeftMotor.setPower(backLeftPower);
         frontRightMotor.setPower(frontRightPower);
         backRightMotor.setPower(backRightPower);
-        autoAim = gamepad1.a;
+        autoAim = gamepad1.b;
         //telemetry to make sure our follower is giving us the right data.
         minPos = Math.min(currentPose.getX(), minPos);
         maxPos = Math.max(currentPose.getX(), maxPos);
@@ -179,22 +196,6 @@ public class FieldCentricTeleop extends OpMode {
      */
     @Override
     public void stop() {
-    }
-    public double setTurretPos(double x, double y, double heading, double targetX, double targetY){
-        double gearRatio = 2.4;
-        double servoRange = 300;
-        heading = Math.atan2(Math.sin(heading),Math.cos(heading));
-        double targetAngle = Math.atan2(targetY - y, targetX - x);
 
-        double turretAngle = targetAngle - heading;
-
-        turretAngle = Math.atan2(
-                Math.sin(turretAngle),
-                Math.cos(turretAngle)
-        );
-
-        double position = turretZero + Math.toDegrees(turretAngle) / (servoRange * gearRatio);
-
-        return Math.max(0, Math.min(1, position));
     }
 }
