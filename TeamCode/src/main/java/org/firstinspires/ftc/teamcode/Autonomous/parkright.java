@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Autonomous;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
@@ -14,21 +16,30 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.drive.Constants;
 
 
-@Autonomous(name="Red Starting Position 1/left Park")
-public class redpark1 extends OpMode {
+@Autonomous(name="ParkRight")
+public class parkright extends OpMode {
     public static Follower follower;
 
     static TelemetryManager telemetryM;
-    private Path forwards;
+    private Path parkright;
     private Path backwards;
+    FtcDashboard dashboard = FtcDashboard.getInstance();
 
     @Override
     public void init() {
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                dashboard.getTelemetry()
+        );
+        //facing forward as in the hives
+        parkright = new Path(new BezierLine(new Pose(0,0, Math.toRadians(90)), new Pose(24,0)));
+        parkright.setConstantHeadingInterpolation(Math.toRadians(270));
         follower = Constants.createFollower(hardwareMap);
         PanelsConfigurables.INSTANCE.refreshClass(this);
-        follower.setStartingPose(new Pose(-36,-72, Math.toRadians(90)));
+        follower.setStartingPose(new Pose(0,0,Math.toRadians(270)));
 
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
+
     }
 
 
@@ -42,22 +53,21 @@ public class redpark1 extends OpMode {
     @Override
     public void start() {
         follower.activateAllPIDFs();
-        forwards = new Path(new BezierLine(new Pose(-36,-72, Math.toRadians(90)), new Pose(-36,-48, Math.toRadians(90))));
-        forwards.setConstantHeadingInterpolation(Math.toRadians(90));
-        backwards = new Path(new BezierLine(new Pose(-36,-48, Math.toRadians(90)), new Pose(-36,-72, Math.toRadians(90))));
-        backwards.setConstantHeadingInterpolation(Math.toRadians(90));
-        follower.followPath(forwards);
+
+        follower.followPath(parkright);
     }
 
     @Override
     public void loop() {
         follower.update();
+        telemetry.addData("x: ",follower.getPose().getX());
+        telemetry.addData("y: ",follower.getPose().getY());
+        telemetry.addData("heading: ",follower.getPose().getHeading());
 
-        if (!follower.isBusy()) {
-            follower.followPath(backwards);
-        }
-
-        telemetryM.update(telemetry);
+//        if (!follower.isBusy()) {
+//            follower.followPath(backwards);
+//        }
+        telemetry.update();
     }
 
 }

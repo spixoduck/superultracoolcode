@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.drive.Constants;
 
 
-@Autonomous(name="parkAuto")
+@Autonomous(name="nah")
 public class bluepark2 extends OpMode {
     public static Follower follower;
 
